@@ -34,7 +34,7 @@ public class NfeController {
             consumes = {MediaType.APPLICATION_XML_VALUE, MediaType.TEXT_XML_VALUE, MediaType.TEXT_PLAIN_VALUE},
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Valida o XML de uma NF-e enviado no corpo da requisição",
-            description = "Confere chave de acesso, CNPJ/CPF, CFOP, CST/CSOSN, cálculo do ICMS e totais. "
+            description = "Confere chave de acesso, CNPJ/CPF, CFOP, CST/CSOSN, cálculo do ICMS e do IPI e totais. "
                     + "Devolve a lista de problemas em português, com a correção sugerida.")
     @ApiResponse(responseCode = "200", description = "Validação feita (a nota pode ter problemas: veja o campo valida)")
     @ApiResponse(responseCode = "400", description = "O conteúdo não é um XML de NF-e legível")

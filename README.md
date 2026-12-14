@@ -9,7 +9,7 @@
   <a href="https://github.com/Almeideca/notacerta/actions/workflows/ci.yml"><img src="https://github.com/Almeideca/notacerta/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Java-21-ff5b45?logo=openjdk&logoColor=white" alt="Java 21">
   <img src="https://img.shields.io/badge/Spring_Boot-4.2-2b44ff?logo=springboot&logoColor=white" alt="Spring Boot 4.2">
-  <img src="https://img.shields.io/badge/testes-38_passando-ffd23f" alt="38 testes">
+  <img src="https://img.shields.io/badge/testes-49_passando-ffd23f" alt="49 testes">
   <img src="https://img.shields.io/badge/licença-MIT-lightgrey" alt="Licença MIT">
 </p>
 
@@ -17,13 +17,13 @@
 
 ## O problema
 
-Quem trabalha com ERP conhece a cena: a nota volta rejeitada, a mensagem da SEFAZ é um código e uma frase técnica, e o cliente está esperando para faturar. Muitos desses erros dá para pegar **antes** de transmitir: CFOP de operação interna numa venda para outro estado, ICMS calculado errado, soma dos itens diferente do total.
+Quem trabalha com ERP conhece a cena: a nota volta rejeitada, a mensagem da SEFAZ é um código e uma frase técnica, e o cliente está esperando para faturar. Muitos desses erros dá para pegar **antes** de transmitir: CFOP de operação interna numa venda para outro estado, ICMS ou IPI calculado errado, soma dos itens diferente do total.
 
 O NotaCerta recebe o XML, confere essas regras e responde **o que está errado, onde está e como corrigir**.
 
 ## Exemplo
 
-Uma venda de SP para RJ emitida com CFOP 5102 e com o ICMS de um item calculado errado:
+Uma venda de SP para RJ emitida com CFOP 5102, com o ICMS e o IPI de itens calculados errado:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/nfe/validar \
@@ -31,7 +31,7 @@ curl -X POST http://localhost:8080/api/v1/nfe/validar \
   --data-binary @exemplos/nfe-com-erros.xml
 ```
 
-Resposta (3 dos 7 problemas encontrados):
+Resposta (3 dos 8 problemas encontrados):
 
 ```json
 {
@@ -74,7 +74,8 @@ Os XMLs de exemplo ficam em [`exemplos/`](exemplos) e usam dados fictícios.
 | Destino da operação | `idDest` coerente com as UFs do emitente e do destinatário | `ID_DEST` |
 | CST / CSOSN | Código do ICMS existe (regime normal ou Simples Nacional) | `CST_INVALIDO`, `CSOSN_INVALIDO` |
 | Cálculo do ICMS | `vICMS = vBC × pICMS / 100` em cada item, com tolerância de 1 centavo | `ICMS_CALCULO` |
-| Totais | Soma dos itens bate com `vProd` e `vICMS` do grupo `ICMSTot` | `TOTAL_PRODUTOS`, `TOTAL_ICMS` |
+| IPI | CST existe e está no grupo certo (`IPITrib`: 00, 49, 50, 99 · `IPINT`: 01 a 05, 51 a 55); CST de entrada × saída; `cEnq` com 3 dígitos; cálculo por alíquota (`vBC × pIPI`) ou por unidade (`qUnid × vUnid`) | `IPI_CST_INVALIDO`, `IPI_CST_GRUPO`, `IPI_CST_TIPO`, `IPI_ENQUADRAMENTO`, `IPI_CALCULO` |
+| Totais | Soma dos itens bate com `vProd`, `vICMS` e `vIPI` do grupo `ICMSTot` | `TOTAL_PRODUTOS`, `TOTAL_ICMS`, `TOTAL_IPI` |
 
 Aceita tanto o `<NFe>` sozinho quanto o `<nfeProc>` autorizado. O leitor de XML bloqueia DTD e entidades externas (proteção contra ataque XXE).
 
@@ -116,8 +117,9 @@ flowchart LR
     D --> R3[CfopRegra]
     D --> R4[CstRegra]
     D --> R5[IcmsRegra]
-    D --> R6[TotaisRegra]
-    R1 & R2 & R3 & R4 & R5 & R6 --> E[ResultadoValidacao em JSON]
+    D --> R6[IpiRegra]
+    D --> R7[TotaisRegra]
+    R1 & R2 & R3 & R4 & R5 & R6 & R7 --> E[ResultadoValidacao em JSON]
 ```
 
 Cada regra é uma classe que implementa a interface `Regra`. Para criar uma nova regra, basta implementar a interface e anotar com `@Component`: o `Validador` encontra a regra sozinho, sem mexer no resto do código.
@@ -136,11 +138,12 @@ src/main/java/io/github/almeideca/notacerta
 ./mvnw test
 ```
 
-São 38 testes: cada regra com casos certos e errados, o leitor de XML (incluindo `nfeProc`, Simples Nacional e ataque XXE) e a API de ponta a ponta. O GitHub Actions roda os testes e monta a imagem Docker a cada push.
+São 49 testes: cada regra com casos certos e errados, o leitor de XML (incluindo `nfeProc`, Simples Nacional e ataque XXE) e a API de ponta a ponta. O GitHub Actions roda os testes e monta a imagem Docker a cada push.
 
 ## Próximos passos
 
-- [ ] Cálculo de IPI, PIS e COFINS
+- [x] IPI (tributado, não tributado, alíquota e valor por unidade)
+- [ ] PIS e COFINS
 - [ ] ICMS-ST e DIFAL
 - [ ] Validação contra o schema XSD oficial
 - [ ] Publicar na AWS

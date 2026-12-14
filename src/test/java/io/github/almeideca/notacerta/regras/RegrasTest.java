@@ -134,6 +134,71 @@ class RegrasTest {
     }
 
     @Nested
+    class Ipi {
+        private final IpiRegra regra = new IpiRegra();
+
+        @Test
+        void ipiPorAliquotaCorreto() {
+            assertThat(regra.validar(nota("SP", "1", List.of(comIpi(1, ipiAliquota("50", "100.00", "10.00", "10.00"))))))
+                    .isEmpty();
+        }
+
+        @Test
+        void ipiPorUnidadeCorreto() {
+            assertThat(regra.validar(nota("SP", "1", List.of(comIpi(1, ipiPorUnidade("12.0000", "1.5000", "18.00"))))))
+                    .isEmpty();
+        }
+
+        @Test
+        void naoTributadoDeSaida() {
+            assertThat(regra.validar(nota("SP", "1", List.of(comIpi(1, ipiNaoTributado("53")))))).isEmpty();
+        }
+
+        @Test
+        void calculoErradoMostraOValorCerto() {
+            var p = regra.validar(nota("SP", "1", List.of(comIpi(1, ipiAliquota("50", "900.00", "5.00", "40.00")))));
+            assertThat(codigos(p)).containsExactly("IPI_CALCULO");
+            assertThat(p.getFirst().mensagem()).contains("R$ 45,00");
+        }
+
+        @Test
+        void cstInexistente() {
+            assertThat(codigos(regra.validar(nota("SP", "1", List.of(comIpi(1, ipiAliquota("60", "1", "1", "0.01")))))))
+                    .containsExactly("IPI_CST_INVALIDO");
+        }
+
+        @Test
+        void cstNoGrupoErrado() {
+            assertThat(codigos(regra.validar(nota("SP", "1", List.of(comIpi(1, ipiAliquota("53", "1", "1", "0.01")))))))
+                    .containsExactly("IPI_CST_GRUPO");
+        }
+
+        @Test
+        void cstDeEntradaEmNotaDeSaida() {
+            assertThat(codigos(regra.validar(nota("SP", "1", List.of(comIpi(1, ipiAliquota("00", "100.00", "10.00", "10.00")))))))
+                    .containsExactly("IPI_CST_TIPO");
+        }
+
+        @Test
+        void cstDeSaidaEmNotaDeEntrada() {
+            assertThat(codigos(regra.validar(entrada(List.of(comIpi(1, ipiNaoTributado("53")))))))
+                    .containsExactly("IPI_CST_TIPO");
+        }
+
+        @Test
+        void enquadramentoInvalido() {
+            var ipi = new io.github.almeideca.notacerta.dominio.NotaFiscal.Ipi("53", false, "9", null, null, null, null, null);
+            assertThat(codigos(regra.validar(nota("SP", "1", List.of(comIpi(1, ipi))))))
+                    .containsExactly("IPI_ENQUADRAMENTO");
+        }
+
+        @Test
+        void itemSemIpiNaoGeraProblema() {
+            assertThat(regra.validar(nota("SP", "1", List.of(item(1, "5102"))))).isEmpty();
+        }
+    }
+
+    @Nested
     class Totais {
         private final TotaisRegra regra = new TotaisRegra();
 
@@ -149,6 +214,14 @@ class RegrasTest {
             var p = regra.validar(comTotais(itens, "250.00", "40.00"));
             assertThat(codigos(p)).containsExactly("TOTAL_PRODUTOS", "TOTAL_ICMS");
             assertThat(p.getFirst().mensagem()).contains("R$ 50,00");
+        }
+
+        @Test
+        void totalDoIpi() {
+            var itens = List.of(comIpi(1, ipiAliquota("50", "100.00", "10.00", "10.00")),
+                    comIpi(2, ipiNaoTributado("53")));
+            assertThat(regra.validar(comTotais(itens, "200.00", "36.00", "10.00"))).isEmpty();
+            assertThat(codigos(regra.validar(comTotais(itens, "200.00", "36.00", "15.00")))).containsExactly("TOTAL_IPI");
         }
 
         @Test

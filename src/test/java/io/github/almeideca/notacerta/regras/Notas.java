@@ -1,6 +1,7 @@
 package io.github.almeideca.notacerta.regras;
 
 import io.github.almeideca.notacerta.dominio.NotaFiscal;
+import io.github.almeideca.notacerta.dominio.NotaFiscal.Ipi;
 import io.github.almeideca.notacerta.dominio.NotaFiscal.Item;
 import io.github.almeideca.notacerta.dominio.NotaFiscal.Participante;
 import io.github.almeideca.notacerta.dominio.NotaFiscal.TipoNota;
@@ -22,7 +23,25 @@ final class Notas {
 
     static Item item(int n, String cfop, String cst, String vProd, String vBC, String pICMS, String vICMS) {
         return new Item(n, "00" + n, "Produto " + n, cfop, cst, cst != null && cst.length() == 3,
-                d(vProd), d(vBC), d(pICMS), d(vICMS));
+                d(vProd), d(vBC), d(pICMS), d(vICMS), null);
+    }
+
+    /** Item de R$ 100,00 com o IPI informado. */
+    static Item comIpi(int n, Ipi ipi) {
+        return new Item(n, "00" + n, "Produto " + n, "5102", "00", false,
+                d("100.00"), d("100.00"), d("18.00"), d("18.00"), ipi);
+    }
+
+    static Ipi ipiAliquota(String cst, String vBC, String pIPI, String vIPI) {
+        return new Ipi(cst, true, "999", d(vBC), d(pIPI), null, null, d(vIPI));
+    }
+
+    static Ipi ipiPorUnidade(String qUnid, String vUnid, String vIPI) {
+        return new Ipi("50", true, "999", null, null, d(qUnid), d(vUnid), d(vIPI));
+    }
+
+    static Ipi ipiNaoTributado(String cst) {
+        return new Ipi(cst, false, "999", null, null, null, null, null);
     }
 
     static Item item(int n, String cfop) {
@@ -33,7 +52,7 @@ final class Notas {
         return new NotaFiscal(CHAVE, "35", TipoNota.SAIDA, idDest,
                 new Participante(CNPJ_SP, "Emitente", "SP"),
                 new Participante(CPF, "Destinatário", ufDest),
-                itens, new Totais(d("100.00"), d("18.00"), d("100.00")));
+                itens, new Totais(d("100.00"), d("18.00"), null, d("100.00")));
     }
 
     static NotaFiscal comChave(String chave) {
@@ -48,9 +67,19 @@ final class Notas {
     }
 
     static NotaFiscal comTotais(List<Item> itens, String vProd, String vIcms) {
+        return comTotais(itens, vProd, vIcms, null);
+    }
+
+    static NotaFiscal comTotais(List<Item> itens, String vProd, String vIcms, String vIpi) {
         return new NotaFiscal(CHAVE, "35", TipoNota.SAIDA, "1",
                 new Participante(CNPJ_SP, "Emitente", "SP"), new Participante(CPF, "Dest", "SP"),
-                itens, new Totais(d(vProd), d(vIcms), d(vProd)));
+                itens, new Totais(d(vProd), d(vIcms), d(vIpi), d(vProd)));
+    }
+
+    static NotaFiscal entrada(List<Item> itens) {
+        return new NotaFiscal(CHAVE, "35", TipoNota.ENTRADA, "1",
+                new Participante(CNPJ_SP, "Emitente", "SP"), new Participante(CPF, "Dest", "SP"),
+                itens, null);
     }
 
     private static BigDecimal d(String v) {

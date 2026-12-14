@@ -44,10 +44,30 @@ public record NotaFiscal(
             BigDecimal valorProdutos,
             BigDecimal baseIcms,
             BigDecimal aliquotaIcms,
-            BigDecimal valorIcms) {
+            BigDecimal valorIcms,
+            Ipi ipi) {
+    }
+
+    /**
+     * IPI do item (det/imposto/IPI), ou {@code null} quando o item não tem o grupo.
+     *
+     * @param tributado     true no grupo IPITrib, false no IPINT (não tributado)
+     * @param enquadramento código de enquadramento legal (cEnq), 3 dígitos
+     * @param quantidade    qUnid, no cálculo por unidade (alíquota específica)
+     * @param valorUnidade  vUnid, no cálculo por unidade
+     */
+    public record Ipi(
+            String cst,
+            boolean tributado,
+            String enquadramento,
+            BigDecimal base,
+            BigDecimal aliquota,
+            BigDecimal quantidade,
+            BigDecimal valorUnidade,
+            BigDecimal valor) {
     }
 
     /** Totais do grupo total/ICMSTot. */
-    public record Totais(BigDecimal valorProdutos, BigDecimal valorIcms, BigDecimal valorNota) {
+    public record Totais(BigDecimal valorProdutos, BigDecimal valorIcms, BigDecimal valorIpi, BigDecimal valorNota) {
     }
 }

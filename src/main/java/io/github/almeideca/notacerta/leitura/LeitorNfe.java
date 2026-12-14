@@ -66,6 +66,7 @@ public class LeitorNfe {
         Element icms = Optional.ofNullable(filho(filho(det, "imposto"), "ICMS"))
                 .flatMap(this::primeiroFilho)
                 .orElse(null);
+        Element imposto = filho(det, "imposto");
         String cst = texto(icms, "CST");
         String csosn = texto(icms, "CSOSN");
         return new Item(
@@ -78,7 +79,25 @@ public class LeitorNfe {
                 valor(prod, "vProd"),
                 valor(icms, "vBC"),
                 valor(icms, "pICMS"),
-                valor(icms, "vICMS"));
+                valor(icms, "vICMS"),
+                ipi(filho(imposto, "IPI")));
+    }
+
+    private NotaFiscal.Ipi ipi(Element ipi) {
+        if (ipi == null) {
+            return null;
+        }
+        Element trib = filho(ipi, "IPITrib");
+        Element grupo = trib != null ? trib : filho(ipi, "IPINT");
+        return new NotaFiscal.Ipi(
+                texto(grupo, "CST"),
+                trib != null,
+                texto(ipi, "cEnq"),
+                valor(trib, "vBC"),
+                valor(trib, "pIPI"),
+                valor(trib, "qUnid"),
+                valor(trib, "vUnid"),
+                valor(trib, "vIPI"));
     }
 
     private Participante participante(Element el, String grupoEndereco) {
@@ -93,7 +112,7 @@ public class LeitorNfe {
         if (tot == null) {
             return null;
         }
-        return new Totais(valor(tot, "vProd"), valor(tot, "vICMS"), valor(tot, "vNF"));
+        return new Totais(valor(tot, "vProd"), valor(tot, "vICMS"), valor(tot, "vIPI"), valor(tot, "vNF"));
     }
 
     private static TipoNota tipo(String tpNF) {

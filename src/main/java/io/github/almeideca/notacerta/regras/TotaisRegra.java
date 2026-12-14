@@ -14,7 +14,7 @@ import java.util.function.Function;
 
 /** Confere se a soma dos itens bate com os totais do grupo ICMSTot. */
 @Component
-@Order(6)
+@Order(7)
 public class TotaisRegra implements Regra {
 
     @Override
@@ -30,6 +30,8 @@ public class TotaisRegra implements Regra {
         }
         comparar(nota, Item::valorProdutos, nota.totais().valorProdutos(), "TOTAL_PRODUTOS", "vProd", "valor dos produtos", p);
         comparar(nota, Item::valorIcms, nota.totais().valorIcms(), "TOTAL_ICMS", "vICMS", "valor do ICMS", p);
+        comparar(nota, i -> i.ipi() == null ? null : i.ipi().valor(), nota.totais().valorIpi(),
+                "TOTAL_IPI", "vIPI", "valor do IPI", p);
         return p;
     }
 

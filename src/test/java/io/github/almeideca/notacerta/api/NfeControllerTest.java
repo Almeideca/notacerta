@@ -52,10 +52,10 @@ class NfeControllerTest {
         mvc.perform(post("/api/v1/nfe/validar").contentType(MediaType.APPLICATION_XML).content(xml("nfe-com-erros.xml")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valida").value(false))
-                .andExpect(jsonPath("$.erros").value(7))
+                .andExpect(jsonPath("$.erros").value(8))
                 .andExpect(jsonPath("$.problemas[*].codigo").value(containsInAnyOrder(
                         "CHAVE_DV", "ID_DEST", "CFOP_DESTINO", "CFOP_DESTINO",
-                        "CST_INVALIDO", "ICMS_CALCULO", "TOTAL_PRODUTOS")));
+                        "CST_INVALIDO", "ICMS_CALCULO", "IPI_CALCULO", "TOTAL_PRODUTOS")));
     }
 
     @Test

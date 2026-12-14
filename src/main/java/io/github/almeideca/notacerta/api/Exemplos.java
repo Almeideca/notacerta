@@ -59,6 +59,15 @@ final class Exemplos {
             <vICMS>108.00</vICMS>
           </ICMS00>
         </ICMS>
+        <IPI>
+          <cEnq>999</cEnq>
+          <IPITrib>
+            <CST>50</CST>
+            <vBC>900.00</vBC>
+            <pIPI>5.00</pIPI>
+            <vIPI>40.00</vIPI>
+          </IPITrib>
+        </IPI>
       </imposto>
     </det>
     <det nItem="2">
@@ -83,6 +92,12 @@ final class Exemplos {
             <vICMS>18.00</vICMS>
           </ICMS00>
         </ICMS>
+        <IPI>
+          <cEnq>999</cEnq>
+          <IPINT>
+            <CST>53</CST>
+          </IPINT>
+        </IPI>
       </imposto>
     </det>
     <det nItem="3">
@@ -114,7 +129,8 @@ final class Exemplos {
         <vBC>1200.00</vBC>
         <vICMS>150.00</vICMS>
         <vProd>1250.00</vProd>
-        <vNF>1250.00</vNF>
+        <vIPI>40.00</vIPI>
+        <vNF>1290.00</vNF>
       </ICMSTot>
     </total>
   </infNFe>

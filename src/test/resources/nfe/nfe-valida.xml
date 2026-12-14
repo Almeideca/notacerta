@@ -51,6 +51,15 @@
             <vICMS>63.00</vICMS>
           </ICMS00>
         </ICMS>
+        <IPI>
+          <cEnq>999</cEnq>
+          <IPITrib>
+            <CST>50</CST>
+            <vBC>350.00</vBC>
+            <pIPI>10.00</pIPI>
+            <vIPI>35.00</vIPI>
+          </IPITrib>
+        </IPI>
       </imposto>
     </det>
     <det nItem="2">
@@ -75,6 +84,12 @@
             <vICMS>27.00</vICMS>
           </ICMS00>
         </ICMS>
+        <IPI>
+          <cEnq>999</cEnq>
+          <IPINT>
+            <CST>53</CST>
+          </IPINT>
+        </IPI>
       </imposto>
     </det>
     <total>
@@ -82,7 +97,8 @@
         <vBC>500.00</vBC>
         <vICMS>90.00</vICMS>
         <vProd>500.00</vProd>
-        <vNF>500.00</vNF>
+        <vIPI>35.00</vIPI>
+        <vNF>535.00</vNF>
       </ICMSTot>
     </total>
   </infNFe>

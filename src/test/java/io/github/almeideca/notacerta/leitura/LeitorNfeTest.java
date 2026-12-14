@@ -34,6 +34,16 @@ class LeitorNfeTest {
         assertThat(n.itens().getFirst().cfop()).isEqualTo("5102");
         assertThat(n.itens().getFirst().valorIcms()).isEqualByComparingTo("63.00");
         assertThat(n.totais().valorProdutos()).isEqualByComparingTo(new BigDecimal("500.00"));
+        assertThat(n.totais().valorIpi()).isEqualByComparingTo("35.00");
+
+        var ipi1 = n.itens().get(0).ipi();
+        assertThat(ipi1.tributado()).isTrue();
+        assertThat(ipi1.cst()).isEqualTo("50");
+        assertThat(ipi1.enquadramento()).isEqualTo("999");
+        assertThat(ipi1.valor()).isEqualByComparingTo("35.00");
+        var ipi2 = n.itens().get(1).ipi();
+        assertThat(ipi2.tributado()).isFalse();
+        assertThat(ipi2.cst()).isEqualTo("53");
     }
 
     @Test
