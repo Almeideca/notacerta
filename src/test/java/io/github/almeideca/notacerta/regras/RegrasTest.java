@@ -1,0 +1,159 @@
+package io.github.almeideca.notacerta.regras;
+
+import io.github.almeideca.notacerta.dominio.Problema;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static io.github.almeideca.notacerta.regras.Notas.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class RegrasTest {
+
+    private static List<String> codigos(List<Problema> problemas) {
+        return problemas.stream().map(Problema::codigo).toList();
+    }
+
+    @Nested
+    class ChaveDeAcesso {
+        private final ChaveAcessoRegra regra = new ChaveAcessoRegra();
+
+        @Test
+        void chaveCorretaNaoGeraProblema() {
+            assertThat(regra.validar(comChave(CHAVE))).isEmpty();
+        }
+
+        @Test
+        void digitoErrado() {
+            var p = regra.validar(comChave(CHAVE.substring(0, 43) + "9"));
+            assertThat(codigos(p)).containsExactly("CHAVE_DV");
+            assertThat(p.getFirst().mensagem()).contains("deveria ser 4");
+        }
+
+        @Test
+        void tamanhoErrado() {
+            assertThat(codigos(regra.validar(comChave("123")))).containsExactly("CHAVE_FORMATO");
+        }
+
+        @Test
+        void cnpjDaChaveDiferenteDoEmitente() {
+            String base = "352612" + CNPJ_RJ + "550010000012341123456784".substring(0, 23);
+            String chave = base + DigitoVerificador.chaveAcesso(base);
+            assertThat(codigos(regra.validar(comChave(chave)))).containsExactly("CHAVE_CNPJ");
+        }
+    }
+
+    @Nested
+    class Documentos {
+        private final DocumentoRegra regra = new DocumentoRegra();
+
+        @Test
+        void documentosValidos() {
+            assertThat(regra.validar(comDocumentos(CNPJ_SP, CPF))).isEmpty();
+        }
+
+        @Test
+        void cnpjECpfInvalidos() {
+            assertThat(codigos(regra.validar(comDocumentos("11222333000100", "52998224700"))))
+                    .containsExactly("DOC_EMITENTE", "DOC_DESTINATARIO");
+        }
+    }
+
+    @Nested
+    class Cfop {
+        private final CfopRegra regra = new CfopRegra();
+
+        @Test
+        void vendaDentroDoEstadoCom5102() {
+            assertThat(regra.validar(nota("SP", "1", List.of(item(1, "5102"))))).isEmpty();
+        }
+
+        @Test
+        void vendaParaOutroEstadoCom5102SugereO6102() {
+            var p = regra.validar(nota("RJ", "2", List.of(item(1, "5102"))));
+            assertThat(codigos(p)).containsExactly("CFOP_DESTINO");
+            assertThat(p.getFirst().mensagem()).contains("6102").contains("RJ");
+        }
+
+        @Test
+        void cfopDeEntradaEmNotaDeSaida() {
+            assertThat(codigos(regra.validar(nota("SP", "1", List.of(item(1, "1102"))))))
+                    .containsExactly("CFOP_TIPO");
+        }
+
+        @Test
+        void cfopMalFormado() {
+            assertThat(codigos(regra.validar(nota("SP", "1", List.of(item(1, "4102"))))))
+                    .containsExactly("CFOP_FORMATO");
+        }
+
+        @Test
+        void idDestIncoerenteComAsUfs() {
+            assertThat(codigos(regra.validar(nota("RJ", "1", List.of(item(1, "6102"))))))
+                    .containsExactly("ID_DEST");
+        }
+    }
+
+    @Nested
+    class Cst {
+        private final CstRegra regra = new CstRegra();
+
+        @Test
+        void cstECsosnValidos() {
+            var itens = List.of(item(1, "5102", "00", "1", "1", "1", "0.01"),
+                    item(2, "5102", "102", null, null, null, null));
+            assertThat(regra.validar(nota("SP", "1", itens))).isEmpty();
+        }
+
+        @Test
+        void cstECsosnInexistentes() {
+            var itens = List.of(item(1, "5102", "99", null, null, null, null),
+                    item(2, "5102", "999", null, null, null, null));
+            assertThat(codigos(regra.validar(nota("SP", "1", itens))))
+                    .containsExactly("CST_INVALIDO", "CSOSN_INVALIDO");
+        }
+    }
+
+    @Nested
+    class Icms {
+        private final IcmsRegra regra = new IcmsRegra();
+
+        @Test
+        void calculoCorreto() {
+            assertThat(regra.validar(nota("SP", "1", List.of(item(1, "5102", "00", "333.33", "333.33", "18.00", "60.00")))))
+                    .isEmpty();
+        }
+
+        @Test
+        void calculoErradoMostraOValorCerto() {
+            var p = regra.validar(nota("SP", "1", List.of(item(1, "5102", "00", "100.00", "100.00", "12.00", "18.00"))));
+            assertThat(codigos(p)).containsExactly("ICMS_CALCULO");
+            assertThat(p.getFirst().mensagem()).contains("R$ 12,00");
+        }
+    }
+
+    @Nested
+    class Totais {
+        private final TotaisRegra regra = new TotaisRegra();
+
+        @Test
+        void somaBate() {
+            var itens = List.of(item(1, "5102"), item(2, "5102"));
+            assertThat(regra.validar(comTotais(itens, "200.00", "36.00"))).isEmpty();
+        }
+
+        @Test
+        void somaNaoBate() {
+            var itens = List.of(item(1, "5102"), item(2, "5102"));
+            var p = regra.validar(comTotais(itens, "250.00", "40.00"));
+            assertThat(codigos(p)).containsExactly("TOTAL_PRODUTOS", "TOTAL_ICMS");
+            assertThat(p.getFirst().mensagem()).contains("R$ 50,00");
+        }
+
+        @Test
+        void notaSemItens() {
+            assertThat(codigos(regra.validar(comTotais(List.of(), "0", "0")))).containsExactly("SEM_ITENS");
+        }
+    }
+}
