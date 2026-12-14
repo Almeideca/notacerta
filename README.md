@@ -13,6 +13,11 @@
   <img src="https://img.shields.io/badge/licença-MIT-lightgrey" alt="Licença MIT">
 </p>
 
+<p align="center">
+  <a href="https://almeideca.github.io/#notacerta"><strong>Testar agora no navegador →</strong></a><br>
+  <sub>Demonstração com as mesmas regras e mensagens desta API, rodando direto na página do portfólio.</sub>
+</p>
+
 ---
 
 ## O problema
